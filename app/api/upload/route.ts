@@ -1,7 +1,6 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
+import { auth } from '@/lib/auth/server';
 
 export async function POST(request: Request): Promise<NextResponse> {
     const body = (await request.json()) as HandleUploadBody;
@@ -11,9 +10,9 @@ export async function POST(request: Request): Promise<NextResponse> {
             body,
             request,
             onBeforeGenerateToken: async (pathname, clientPayload) => {
-                const session = await getServerSession(authOptions);
+                const { data: session } = await auth.getSession();
 
-                if (!session) {
+                if (!session?.user) {
                     throw new Error('Unauthorized');
                 }
 
@@ -21,7 +20,7 @@ export async function POST(request: Request): Promise<NextResponse> {
                     allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'],
                     addRandomSuffix: true,
                     tokenPayload: JSON.stringify({
-                        userId: session.user?.email,
+                        userId: session.user.id,
                     }),
                 };
             },

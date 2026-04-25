@@ -1,8 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
+import { auth } from '@/lib/auth/server';
 import { callGeminiFlash } from '@/lib/gemini';
 import { searchWeb } from '@/lib/search';
 
@@ -50,18 +49,9 @@ async function safeAICall(anthropic: Anthropic, openai: OpenAI, params: any, com
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === 'production') {
-    console.log('🔐 Checking auth session...');
-    try {
-      const session = await getServerSession(authOptions);
-      console.log('🔐 Session result:', session ? 'authenticated' : 'no session');
-      if (!session) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-    } catch (authError: any) {
-      console.error('🔐 Auth check failed:', authError.message);
-      return NextResponse.json({ error: 'Auth check failed' }, { status: 500 });
-    }
+  const { data: session } = await auth.getSession();
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {

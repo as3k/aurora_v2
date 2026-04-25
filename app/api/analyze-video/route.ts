@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
+import { auth } from '@/lib/auth/server';
 import { callGeminiWithFileAPI } from '@/lib/gemini';
 import { writeFile, unlink } from 'fs/promises';
 import { join } from 'path';
@@ -10,8 +9,8 @@ import { del } from '@vercel/blob';
 export const maxDuration = 300; // 5 minutes for fetch + processing + analysis
 
 export async function POST(request: NextRequest) {
-    const session = await getServerSession(authOptions);
-    if (!session) {
+    const { data: session } = await auth.getSession();
+    if (!session?.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

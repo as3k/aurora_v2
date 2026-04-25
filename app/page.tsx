@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useSession, signIn, signOut } from 'next-auth/react';
+import { authClient } from '@/lib/auth/client';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  const { data: session } = useSession();
+  const { data: session } = authClient.useSession();
   const router = useRouter();
 
   // 🚀 BLANK CANVAS ON STARTUP - Universes load on demand from Memories
@@ -38,9 +38,9 @@ export default function Home() {
 
       {/* Auth Button */}
       <div className="absolute top-6 right-6 z-50">
-        {session ? (
+        {session?.user ? (
           <div className="flex items-center gap-4 bg-black/30 backdrop-blur-md p-2 pr-4 rounded-full border border-white/10 shadow-lg hover:bg-black/40 transition-all">
-            {session.user?.image && (
+            {session.user.image && (
               <Image
                 src={session.user.image}
                 alt="User"
@@ -50,10 +50,10 @@ export default function Home() {
               />
             )}
             <span className="text-white/90 text-sm font-medium hidden sm:block">
-              {session.user?.name}
+              {session.user.name ?? session.user.email}
             </span>
             <button
-              onClick={() => signOut()}
+              onClick={() => authClient.signOut()}
               className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full transition-colors border border-white/5"
             >
               Sign Out
@@ -61,7 +61,7 @@ export default function Home() {
           </div>
         ) : (
           <button
-            onClick={() => signIn()}
+            onClick={() => router.push('/auth/signin')}
             className="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-6 py-2.5 rounded-full font-medium border border-white/10 transition-all hover:scale-105 shadow-lg hover:shadow-cyan-500/20"
           >
             Sign In
